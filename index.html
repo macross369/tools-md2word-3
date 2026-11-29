@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>閒雲數學小棧｜Markdown 轉 Word (.docx) 專業版</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- 引入 KaTeX 樣式與核心引擎 (即時預覽數學公式) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- 引入 Marked.js 解析 Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+    <!-- 引入 docx.js 8.5.0 生成標準 .docx 檔案與原生 OMML 數學公式 -->
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
+    <!-- 引入 FileSaver.js 處理檔案下載 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'Microsoft JhengHei', 'sans-serif'],
+                        serif: ['Noto Serif TC', 'DFKai-SB', 'BiauKai', 'serif'],
+                        mono: ['Fira Code', 'Consolas', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 自訂捲軸樣式 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* 擬真 A4 Word 紙張預覽樣式 */
+        .word-paper {
+            background: #ffffff;
+            box-shadow: 0 12px 32px -4px rgba(15, 23, 42, 0.1), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
+            transition: all 0.25s ease;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        /* 字體與字級映射 */
+        .font-jhenghei {
+            font-family: "Microsoft JhengHei", "微軟正黑體", "Noto Sans TC", sans-serif;
+        }
+        .font-kai {
+            font-family: "DFKai-SB", "BiauKai", "標楷體", "Noto Serif TC", serif;
+        }
+        .font-ming {
+            font-family: "PMingLiU", "新細明體", "Noto Serif TC", serif;
+        }
+
+        /* 獨立區塊公式置中樣式 */
+        .math-block-display {
+            display: block;
+            text-align: center;
+            margin: 12pt 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        /* KaTeX 微調與中文字體融合 */
+        .katex {
+            font-size: 1.08em;
+        }
+
+        /* 風格 1：現代簡潔風 (Modern) */
+        .theme-modern {
+            color: #1e293b;
+            line-height: 1.8;
+        }
+        .theme-modern h1 {
+            font-size: 1.75em;
+            font-weight: 700;
+            color: #0f172a;
+            border-bottom: 2px solid #2563eb;
+            padding-bottom: 6px;
+            margin-top: 16pt;
+            margin-bottom: 10pt;
+        }
+        .theme-modern h1:first-child { margin-top: 0; }
+        .theme-modern h2 {
+            font-size: 1.35em;
+            font-weight: 700;
+            color: #1d4ed8;
+            margin-top: 14pt;
+            margin-bottom: 8pt;
+        }
+        .theme-modern h3 {
+            font-size: 1.15em;
+            font-weight: 700;
+            color: #334155;
+            margin-top: 12pt;
+            margin-bottom: 6pt;
+        }
+        .theme-modern p {
+            margin-bottom: 8pt;
+        }
+        .theme-modern a {
+            color: #2563eb;
+            text-decoration: underline;
+        }
+        .theme-modern ul {
+            list-style-type: disc;
+            padding-left: 22pt;
+            margin-bottom: 10pt;
+        }
+        .theme-modern ol {
+            list-style-type: decimal;
+            padding-left: 22pt;
+            margin-bottom: 10pt;
+        }
+        .theme-modern li {
+            margin-bottom: 6pt;
+        }
+        .theme-modern blockquote {
+            border-left: 4px solid #3b82f6;
+            background-color: #f1f5f9;
+            padding: 8pt 12pt;
+            margin: 10pt 0;
+            color: #475569;
+            border-radius: 0 4px 4px 0;
+        }
+        .theme-modern blockquote p:last-child { margin-bottom: 0; }
+        .theme-modern pre {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 10pt 12pt;
+            margin: 10pt 0;
+            font-family: 'Fira Code', Consolas, monospace;
+            font-size: 0.88em;
+            line-height: 1.5;
+            color: #0f172a;
+            white-space: pre-wrap;
+        }
+        .theme-modern code:not(pre code) {
+            background-color: #f1f5f9;
+            color: #be123c;
+            padding: 1pt 4pt;
+            border-radius: 4px;
+            font-family: 'Fira Code', Consolas, monospace;
+            font-size: 0.9em;
+        }
+        .theme-modern table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12pt 0;
+            font-size: 0.95em;
+        }
+        .theme-modern th {
+            background-color: #eff6ff;
+            color: #1e3a8a;
+            font-weight: 700;
+            border: 1px solid #cbd5e1;
+            padding: 7pt 9pt;
+            text-align: left;
+        }
+        .theme-modern td {
+            border: 1px solid #cbd5e1;
+            padding: 7pt 9pt;
+        }
+        .theme-modern tr:nth-child(even) td {
+            background-color: #f8fafc;
+        }
+        .theme-modern hr {
+            border: none;
+            border-top: 1px solid #cbd5e1;
+            margin: 16pt 0;
+        }
+
+        /* 風格 2：考卷 / 公文正式風 (Official / Exam) */
+        .theme-official {
+            color: #000000;
+            line-height: 1.9;
+        }
+        .theme-official h1 {
+            font-size: 1.75em;
+            font-weight: 700;
+            color: #000000;
+            text-align: center;
+            margin-top: 14pt;
+            margin-bottom: 12pt;
+            letter-spacing: 1px;
+        }
+        .theme-official h1:first-child { margin-top: 0; }
+        .theme-official h2 {
+            font-size: 1.35em;
+            font-weight: 700;
+            color: #000000;
+            border-bottom: 1.5px solid #000000;
+            padding-bottom: 3px;
+            margin-top: 14pt;
+            margin-bottom: 8pt;
+        }
+        .theme-official h3 {
+            font-size: 1.18em;
+            font-weight: 700;
+            color: #111827;
+            margin-top: 12pt;
+            margin-bottom: 6pt;
+        }
+        .theme-official p {
+            margin-bottom: 8pt;
+        }
+        .theme-official a {
+            color: #1d4ed8;
+            text-decoration: underline;
+        }
+        .theme-official ul {
+            list-style-type: disc;
+            padding-left: 24pt;
+            margin-bottom: 10pt;
+        }
+        .theme-official ol {
+            list-style-type: decimal;
+            padding-left: 24pt;
+            margin-bottom: 10pt;
+        }
+        .theme-official li {
+            margin-bottom: 7pt;
+        }
+        .theme-official blockquote {
+            border-left: 3px solid #374151;
+            background-color: #f9fafb;
+            padding: 8pt 12pt;
+            margin: 10pt 0;
+            color: #1f2937;
+        }
+        .theme-official blockquote p:last-child { margin-bottom: 0; }
+        .theme-official pre {
+            background-color: #f3f4f6;
+            border: 1px solid #9ca3af;
+            padding: 9pt 12pt;
+            margin: 10pt 0;
+            font-family: Consolas, monospace;
+            font-size: 0.9em;
+            line-height: 1.5;
+            color: #111827;
+            white-space: pre-wrap;
+        }
+        .theme-official code:not(pre code) {
+            background-color: #f3f4f6;
+            padding: 1pt 4pt;
+            border: 1px solid #e5e7eb;
+            font-family: Consolas, monospace;
+            font-size: 0.9em;
+        }
+        .theme-official table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12pt 0;
+            font-size: 0.95em;
+        }
+        .theme-official th {
+            background-color: #e5e7eb;
+            color: #000000;
+            font-weight: 700;
+            border: 1px solid #000000;
+            padding: 6pt 8pt;
+            text-align: center;
+        }
+        .theme-official td {
+            border: 1px solid #000000;
+            padding: 6pt 8pt;
+        }
+        .theme-official hr {
+            border: none;
+            border-top: 1.5px solid #000000;
+            margin: 16pt 0;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- 頂部品牌與主要功能列 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- 左上角品牌標示與圖片 -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl overflow-hidden bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0 shadow-xs">
+                    <img id="brandLogo"
+                         src="https://lh3.googleusercontent.com/d/1qUdM3yxfDP9U8S1PAlYScLXLG9riPxMt"
+                         alt="閒雲數學小棧 Logo"
+                         class="w-full h-full object-cover"
+                         onerror="this.style.display='none'; document.getElementById('brandLogoFallback').classList.remove('hidden');">
+                    <div id="brandLogoFallback" class="hidden w-full h-full bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white">
+                        <i data-lucide="sigma" class="w-6 h-6"></i>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">閒雲數學小棧｜Markdown 轉 Word 轉換器</h1>
+                        <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            原生 LaTeX 數學公式支援
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 hidden sm:block">支援 LaTeX 數學符號、次方根號、分數與表格，一鍵匯出可編輯的 Word (.docx) 講義與試卷</p>
+                </div>
+            </div>
+
+            <!-- 右上角匯出與複製操作按鈕 -->
+            <div class="flex flex-wrap items-center gap-2">
+                <input type="file" id="fileInput" accept=".md,.markdown,.txt" class="hidden">
+                <button onclick="document.getElementById('fileInput').click()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 hover:text-slate-900 transition shadow-xs" title="匯入本機 .md 或 .txt 檔案">
+                    <i data-lucide="upload" class="w-4 h-4 text-slate-500"></i>
+                    <span>匯入 .md</span>
+                </button>
+
+                <button onclick="loadDefaultExam()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 hover:text-slate-900 transition shadow-xs" title="重新載入數學練習題範例">
+                    <i data-lucide="book-open-check" class="w-4 h-4 text-indigo-600"></i>
+                    <span>載入數學題庫範例</span>
+                </button>
+
+                <div class="h-6 w-px bg-slate-200 mx-0.5 hidden sm:block"></div>
+
+                <button onclick="copyPreviewContent()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-xl hover:bg-blue-100 transition shadow-xs" title="複製預覽區內容（可直接貼上 Word）">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>複製預覽內容</span>
+                </button>
+
+                <button id="exportBtn" onclick="exportToDocx()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl transition shadow-md shadow-blue-600/20">
+                    <i data-lucide="file-down" class="w-4 h-4"></i>
+                    <span>下載 Word (.docx)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 排版設定與檔名控制列 -->
+        <div class="bg-slate-50/95 border-t border-slate-200/80 px-4 sm:px-6 py-2.5">
+            <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+                <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+                    <!-- 輸出檔名 -->
+                    <div class="flex items-center gap-1.5">
+                        <label for="fileNameInput" class="text-slate-600 font-medium whitespace-nowrap flex items-center gap-1">
+                            <i data-lucide="file-signature" class="w-3.5 h-3.5 text-slate-400"></i>
+                            檔名：
+                        </label>
+                        <div class="relative flex items-center">
+                            <input type="text" id="fileNameInput" value="一元二次多項式因式分解練習題" placeholder="輸入檔案名稱"
+                                class="w-40 sm:w-52 px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition text-xs sm:text-sm">
+                            <span class="ml-1 text-slate-400 font-mono text-xs">.docx</span>
+                        </div>
+                    </div>
+
+                    <!-- 排版風格切換 -->
+                    <div class="flex items-center gap-1.5">
+                        <label for="styleSelect" class="text-slate-600 font-medium whitespace-nowrap flex items-center gap-1">
+                            <i data-lucide="layout-template" class="w-3.5 h-3.5 text-slate-400"></i>
+                            風格：
+                        </label>
+                        <select id="styleSelect" onchange="handleStyleChange()"
+                            class="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition text-xs sm:text-sm cursor-pointer">
+                            <option value="modern">現代簡潔風（微軟正黑體）</option>
+                            <option value="official">考卷／公文正式風（標楷體）</option>
+                        </select>
+                    </div>
+
+                    <!-- 字體獨立微調 -->
+                    <div class="flex items-center gap-1.5">
+                        <label for="fontSelect" class="text-slate-600 font-medium whitespace-nowrap flex items-center gap-1">
+                            <i data-lucide="type" class="w-3.5 h-3.5 text-slate-400"></i>
+                            字體：
+                        </label>
+                        <select id="fontSelect" onchange="updatePreviewStyle()"
+                            class="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition text-xs sm:text-sm cursor-pointer">
+                            <option value="Microsoft JhengHei">微軟正黑體</option>
+                            <option value="DFKai-SB">標楷體</option>
+                            <option value="PMingLiU">新細明體</option>
+                        </select>
+                    </div>
+
+                    <!-- 字級大小調整 -->
+                    <div class="flex items-center gap-1.5">
+                        <label for="fontSizeSelect" class="text-slate-600 font-medium whitespace-nowrap flex items-center gap-1">
+                            <i data-lucide="a-large-small" class="w-3.5 h-3.5 text-slate-400"></i>
+                            字級：
+                        </label>
+                        <select id="fontSizeSelect" onchange="updatePreviewStyle()"
+                            class="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition text-xs sm:text-sm cursor-pointer">
+                            <option value="11">標準 (11pt)</option>
+                            <option value="12" selected>試卷常用 (12pt)</option>
+                            <option value="14">大字體 (14pt)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 手機版檢視切換器 -->
+                <div class="flex lg:hidden items-center bg-slate-200/80 p-0.5 rounded-lg w-full sm:w-auto justify-center">
+                    <button id="tabBoth" onclick="setMobileView('both')" class="flex-1 sm:flex-initial px-3 py-1 rounded-md text-xs font-medium bg-white text-slate-900 shadow-xs transition">
+                        上下並排
+                    </button>
+                    <button id="tabEditor" onclick="setMobileView('editor')" class="flex-1 sm:flex-initial px-3 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition">
+                        僅編輯器
+                    </button>
+                    <button id="tabPreview" onclick="setMobileView('preview')" class="flex-1 sm:flex-initial px-3 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition">
+                        僅 Word 預覽
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主工作區：雙欄即時編輯與擬真 A4 紙張預覽 -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+        
+        <!-- 左欄：Markdown 與 LaTeX 公式編輯區 -->
+        <section id="editorPane" class="bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col overflow-hidden min-h-[460px] lg:h-[calc(100vh-148px)]">
+            <!-- 快捷插入工具列 -->
+            <div class="px-3 sm:px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    <h2 class="text-xs sm:text-sm font-semibold text-slate-700">Markdown 語法編輯區</h2>
+                </div>
+
+                <!-- 常用語法與數學公式一鍵插入按鈕 -->
+                <div class="flex flex-wrap items-center gap-1">
+                    <button onclick="insertMarkdown('## ', '')" class="px-2 py-1 text-slate-700 hover:text-slate-900 hover:bg-slate-200/70 rounded-lg transition text-xs font-bold" title="插入二級標題">標題</button>
+                    <button onclick="insertMarkdown('**', '**')" class="p-1.5 text-slate-700 hover:text-slate-900 hover:bg-slate-200/70 rounded-lg transition" title="粗體">
+                        <i data-lucide="bold" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button onclick="insertTableTemplate()" class="px-2 py-1 text-slate-700 hover:text-slate-900 hover:bg-slate-200/70 rounded-lg transition text-xs font-medium inline-flex items-center gap-1" title="插入表格">
+                        <i data-lucide="table" class="w-3.5 h-3.5"></i>
+                        <span>表格</span>
+                    </button>
+                    <div class="h-4 w-px bg-slate-300 mx-0.5"></div>
+                    <button onclick="insertMarkdown('$\\frac{', '}{b}$')" class="px-2 py-1 text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100 border border-indigo-200/70 rounded-lg transition text-xs font-semibold" title="插入分數公式">
+                        分數 a/b
+                    </button>
+                    <button onclick="insertMarkdown('$x^{', '}$')" class="px-2 py-1 text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100 border border-indigo-200/70 rounded-lg transition text-xs font-semibold" title="插入次方公式">
+                        次方 x²
+                    </button>
+                    <button onclick="insertMarkdown('$\\sqrt{', '}$')" class="px-2 py-1 text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100 border border-indigo-200/70 rounded-lg transition text-xs font-semibold" title="插入根號公式">
+                        根號 √x
+                    </button>
+                    <div class="h-4 w-px bg-slate-300 mx-0.5"></div>
+                    <button onclick="clearEditor()" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded-lg transition text-xs font-medium inline-flex items-center gap-1" title="清空編輯區">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>清空</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 文字輸入框 (支援拖放 .md 檔案) -->
+            <div class="relative flex-1 flex flex-col">
+                <textarea id="markdownInput" spellcheck="false"
+                    placeholder="請在此輸入 Markdown 與 LaTeX 數學語法（例如 $x^2 + 3x + 2 =$），或將 .md 檔案拖曳至此處..."
+                    class="flex-1 w-full p-4 sm:p-5 font-mono text-sm leading-relaxed text-slate-800 bg-white resize-none focus:outline-none"></textarea>
+                
+                <!-- 拖放檔案遮罩 -->
+                <div id="dropOverlay" class="hidden absolute inset-2 bg-blue-50/95 border-2 border-dashed border-blue-400 rounded-xl flex flex-col items-center justify-center text-blue-700 pointer-events-none">
+                    <i data-lucide="file-up" class="w-10 h-10 mb-2 animate-bounce"></i>
+                    <p class="font-semibold text-base">放開滑鼠以匯入 Markdown 檔案</p>
+                    <p class="text-xs text-blue-500 mt-1">支援 .md、.markdown 與 .txt 格式</p>
+                </div>
+            </div>
+
+            <!-- 底部字數與公式計數狀態列 -->
+            <div class="px-4 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+                <div class="flex items-center gap-4">
+                    <span id="charCount">字數：0 字</span>
+                    <span id="mathCount" class="text-indigo-600 font-medium">偵測數學公式：0 組</span>
+                </div>
+                <span class="text-slate-400 hidden sm:inline">已啟用公式佔位符保護機制</span>
+            </div>
+        </section>
+
+        <!-- 右欄：擬真 A4 紙張預覽區 -->
+        <section id="previewPane" class="bg-slate-200/75 rounded-2xl border border-slate-200 shadow-xs flex flex-col overflow-hidden min-h-[500px] lg:h-[calc(100vh-148px)]">
+            <!-- 預覽區標頭 -->
+            <div class="px-4 py-2 bg-white border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                    <h2 class="text-xs sm:text-sm font-semibold text-slate-700">Word A4 頁面即時預覽</h2>
+                </div>
+                <span id="previewBadge" class="px-2.5 py-0.5 bg-slate-100 border border-slate-200 rounded-md text-xs font-medium text-slate-600">
+                    現代簡潔風 · 微軟正黑體 · 12pt
+                </span>
+            </div>
+
+            <!-- 模擬 A4 紙張容器 -->
+            <div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 flex justify-center items-start">
+                <div id="wordPreviewPaper" class="word-paper theme-modern font-jhenghei w-full max-w-[210mm] min-h-[265mm] px-6 py-8 sm:px-12 sm:py-12 rounded-sm" style="font-size: 12pt;">
+                    <!-- 動態渲染內容 -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 自訂確認清空 Modal (不使用原生 confirm) -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center gap-3 text-rose-600 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-900">確認清空編輯區？</h3>
+            </div>
+            <p class="text-sm text-slate-600 mb-6 leading-relaxed">
+                確定要清除目前所有的 Markdown 題目與公式內容嗎？清除後可隨時點擊「載入數學題庫範例」恢復。
+            </p>
+            <div class="flex justify-end gap-2.5">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                    取消
+                </button>
+                <button onclick="executeClear()" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition shadow-xs">
+                    確定清空
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 狀態通知 Toast 容器 -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // 初始化 Lucide 圖示
+        lucide.createIcons();
+
+        // 開機預設測試內容：一元二次多項式因式分解練習題（第 1～10 題）與【教師解答區】
+        const DEFAULT_MATH_MARKDOWN = `# 一元二次多項式因式分解練習題
+
+**班級：__________　座號：______　姓名：______________**
+
+請將下列各一元二次多項式進行因式分解：
+
+1. $x^2 + 3x + 2 =$
+2. $x^2 + 5x + 6 =$
+3. $x^2 - 4x + 3 =$
+4. $x^2 - 7x + 10 =$
+5. $x^2 + 2x - 8 =$
+6. $x^2 - 3x - 18 =$
+7. $2x^2 + 5x + 3 =$
+8. $3x^2 - 10x + 8 =$
+9. $4x^2 + 4x - 15 =$
+10. $6x^2 - 7x - 3 =$
+
+---
+
+## 【教師解答區】
+
+1. $(x + 1)(x + 2)$
+2. $(x + 2)(x + 3)$
+3. $(x - 1)(x - 3)$
+4. $(x - 2)(x - 5)$
+5. $(x + 4)(x - 2)$
+6. $(x - 6)(x + 3)$
+7. $(2x + 3)(x + 1)$
+8. $(3x - 4)(x - 2)$
+9. $(2x - 3)(2x + 5)$
+10. $(2x - 3)(3x + 1)$
+
+> **教學提示（十字交乘法要訣）**：
+> 對於二次多項式 $ax^2 + bx + c$，先將二次項係數 $a$ 拆解為 $p \\times q$，常數項 $c$ 拆解為 $m \\times n$，使其滿足交叉相乘之和 $pn + qm = b$，即可寫為 $(px + m)(qx + n)$。`;
+
+        // DOM 元素快取
+        const markdownInput = document.getElementById('markdownInput');
+        const wordPreviewPaper = document.getElementById('wordPreviewPaper');
+        const charCountEl = document.getElementById('charCount');
+        const mathCountEl = document.getElementById('mathCount');
+        const styleSelect = document.getElementById('styleSelect');
+        const fontSelect = document.getElementById('fontSelect');
+        const fontSizeSelect = document.getElementById('fontSizeSelect');
+        const previewBadge = document.getElementById('previewBadge');
+        const fileNameInput = document.getElementById('fileNameInput');
+
+        // 設定 Marked.js (開啟 GFM 表格與換行支援)
+        marked.setOptions({
+            gfm: true,
+            breaks: true
+        });
+
+        // 頁面初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            markdownInput.value = DEFAULT_MATH_MARKDOWN;
+            renderPreview();
+            updatePreviewStyle();
+            setupDragAndDrop();
+        });
+
+        // 監聽輸入即時更新
+        markdownInput.addEventListener('input', () => {
+            renderPreview();
+        });
+
+        // =========================================================================
+        // 1. 公式佔位符保護機制 (徹底防止 marked.js 破壞 ^、_、* 與 LaTeX 語法)
+        // =========================================================================
+        function extractAndProtectMath(text) {
+            const mathStore = [];
+            let protectedText = text;
+
+            // 步驟 A：先提取區塊公式 $$ ... $$ (支援跨行)
+            protectedText = protectedText.replace(/\$\$([\s\S]+?)\$\$/g, (match, tex) => {
+                const id = mathStore.length;
+                mathStore.push({ type: 'block', tex: tex.trim() });
+                return `@@MATHBLOCK${id}@@`;
+            });
+
+            // 步驟 B：提取行內公式 $ ... $ (不跨行，且支援結尾等號如 $x^2 + 3x + 2 =$)
+            protectedText = protectedText.replace(/\$([^\$\n]+?)\$/g, (match, tex) => {
+                // 避免誤判空字串或純空白
+                if (!tex.trim()) return match;
+                const id = mathStore.length;
+                mathStore.push({ type: 'inline', tex: tex.trim() });
+                return `@@MATHINLINE${id}@@`;
+            });
+
+            return { protectedText, mathStore };
+        }
+
+        // 還原佔位符並呼叫 KaTeX 渲染為標準數學 HTML
+        function restoreAndRenderKaTeX(html, mathStore) {
+            // 還原區塊公式
+            html = html.replace(/@@MATHBLOCK(\d+)@@/g, (match, idStr) => {
+                const item = mathStore[Number(idStr)];
+                if (!item) return match;
+                try {
+                    const rendered = katex.renderToString(item.tex, {
+                        displayMode: true,
+                        throwOnError: false,
+                        strict: false
+                    });
+                    return `<div class="math-block-display">${rendered}</div>`;
+                } catch (e) {
+                    return `<div class="math-block-display text-rose-600 font-mono">$$${item.tex}$$</div>`;
+                }
+            });
+
+            // 還原行內公式
+            html = html.replace(/@@MATHINLINE(\d+)@@/g, (match, idStr) => {
+                const item = mathStore[Number(idStr)];
+                if (!item) return match;
+                try {
+                    return katex.renderToString(item.tex, {
+                        displayMode: false,
+                        throwOnError: false,
+                        strict: false
+                    });
+                } catch (e) {
+                    return `<span class="text-rose-600 font-mono">$${item.tex}$</span>`;
+                }
+            });
+
+            return html;
+        }
+
+        // 渲染右側即時預覽
+        function renderPreview() {
+            const rawText = markdownInput.value;
+            const { protectedText, mathStore } = extractAndProtectMath(rawText);
+
+            // 更新字數與公式計數
+            charCountEl.textContent = `字數：${rawText.length.toLocaleString()} 字`;
+            mathCountEl.textContent = `偵測數學公式：${mathStore.length} 組`;
+
+            if (!rawText.trim()) {
+                wordPreviewPaper.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-slate-400 py-24 select-none">
+                        <i data-lucide="file-text" class="w-12 h-12 mb-3 opacity-40"></i>
+                        <p class="text-sm font-medium">目前預覽紙張為空白</p>
+                        <p class="text-xs mt-1">請在左側輸入 Markdown 或點擊上方「載入數學題庫範例」</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            try {
+                // 先讓 marked 解析受保護的文本，再還原 KaTeX 數學公式
+                const rawHtml = marked.parse(protectedText);
+                const finalHtml = restoreAndRenderKaTeX(rawHtml, mathStore);
+                wordPreviewPaper.innerHTML = finalHtml;
+            } catch (err) {
+                console.error('預覽渲染錯誤:', err);
+            }
+        }
+
+        // 風格選單連動預設字體
+        function handleStyleChange() {
+            if (styleSelect.value === 'official') {
+                fontSelect.value = 'DFKai-SB';
+            } else {
+                fontSelect.value = 'Microsoft JhengHei';
+            }
+            updatePreviewStyle();
+        }
+
+        // 更新預覽區樣式、字體與字級
+        function updatePreviewStyle() {
+            const styleVal = styleSelect.value;
+            const fontVal = fontSelect.value;
+            const sizeVal = fontSizeSelect.value;
+
+            wordPreviewPaper.classList.remove('theme-modern', 'theme-official', 'font-jhenghei', 'font-kai', 'font-ming');
+            
+            if (styleVal === 'official') {
+                wordPreviewPaper.classList.add('theme-official');
+            } else {
+                wordPreviewPaper.classList.add('theme-modern');
+            }
+
+            let fontLabel = '微軟正黑體';
+            if (fontVal === 'DFKai-SB') {
+                wordPreviewPaper.classList.add('font-kai');
+                fontLabel = '標楷體';
+            } else if (fontVal === 'PMingLiU') {
+                wordPreviewPaper.classList.add('font-ming');
+                fontLabel = '新細明體';
+            } else {
+                wordPreviewPaper.classList.add('font-jhenghei');
+            }
+
+            wordPreviewPaper.style.fontSize = `${sizeVal}pt`;
+
+            const styleLabel = styleVal === 'official' ? '考卷／公文正式風' : '現代簡潔風';
+            previewBadge.textContent = `${styleLabel} · ${fontLabel} · ${sizeVal}pt`;
+        }
+
+        // 載入預設數學題庫範例
+        function loadDefaultExam() {
+            markdownInput.value = DEFAULT_MATH_MARKDOWN;
+            fileNameInput.value = '一元二次多項式因式分解練習題';
+            renderPreview();
+            showToast('已載入一元二次多項式因式分解練習題範本', 'success');
+        }
+
+        // 清空確認對話框控制
+        function clearEditor() {
+            if (!markdownInput.value.trim()) {
+                showToast('編輯區已經是空的囉', 'info');
+                return;
+            }
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+        }
+
+        function executeClear() {
+            markdownInput.value = '';
+            renderPreview();
+            closeConfirmModal();
+            showToast('已清空編輯區內容', 'info');
+        }
+
+        // 快捷插入語法
+        function insertMarkdown(prefix, suffix) {
+            const start = markdownInput.selectionStart;
+            const end = markdownInput.selectionEnd;
+            const text = markdownInput.value;
+            const selectedText = text.substring(start, end) || (prefix.includes('x^{') ? '2' : (prefix.includes('frac') ? 'a' : '輸入文字'));
+
+            const replacement = prefix + selectedText + suffix;
+            markdownInput.value = text.substring(0, start) + replacement + text.substring(end);
+            
+            markdownInput.focus();
+            markdownInput.setSelectionRange(start + prefix.length, start + prefix.length + selectedText.length);
+            renderPreview();
+        }
+
+        function insertTableTemplate() {
+            const tableMd = `\n| 題號 | 題目算式 | 答案 |\n| :---: | :--- | :--- |\n| 1 | $x^2 + 3x + 2 =$ | $(x + 1)(x + 2)$ |\n| 2 | $x^2 - 4x + 3 =$ | $(x - 1)(x - 3)$ |\n`;
+            const pos = markdownInput.selectionStart;
+            const text = markdownInput.value;
+            markdownInput.value = text.substring(0, pos) + tableMd + text.substring(pos);
+            markdownInput.focus();
+            renderPreview();
+            showToast('已插入含數學公式的 Markdown 表格', 'info');
+        }
+
+        // 匯入本機 .md 檔案
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            readMarkdownFile(file);
+            this.value = '';
+        });
+
+        function readMarkdownFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                markdownInput.value = event.target.result;
+                const baseName = file.name.replace(/\.(md|markdown|txt)$/i, '');
+                if (baseName) fileNameInput.value = baseName;
+                renderPreview();
+                showToast(`成功匯入檔案「${file.name}」`, 'success');
+            };
+            reader.onerror = () => showToast('檔案讀取失敗，請確認編碼為 UTF-8', 'error');
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        function setupDragAndDrop() {
+            const dropOverlay = document.getElementById('dropOverlay');
+            const editorPane = document.getElementById('editorPane');
+
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                editorPane.addEventListener(eventName, e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }, false);
+            });
+
+            editorPane.addEventListener('dragenter', () => dropOverlay.classList.remove('hidden'));
+            editorPane.addEventListener('dragover', () => dropOverlay.classList.remove('hidden'));
+            editorPane.addEventListener('dragleave', (e) => {
+                if (!editorPane.contains(e.relatedTarget)) dropOverlay.classList.add('hidden');
+            });
+
+            editorPane.addEventListener('drop', (e) => {
+                dropOverlay.classList.add('hidden');
+                if (e.dataTransfer.files.length > 0) readMarkdownFile(e.dataTransfer.files[0]);
+            });
+        }
+
+        // 一鍵複製預覽內容
+        function copyPreviewContent() {
+            if (!markdownInput.value.trim()) {
+                showToast('目前沒有可複製的內容', 'error');
+                return;
+            }
+            try {
+                const range = document.createRange();
+                range.selectNodeContents(wordPreviewPaper);
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+
+                const ok = document.execCommand('copy');
+                selection.removeAllRanges();
+
+                if (ok) {
+                    showToast('已複製預覽內容！若需最佳數學公式編輯體驗，建議點擊「下載 Word (.docx)」', 'success');
+                } else {
+                    throw new Error('Copy failed');
+                }
+            } catch (err) {
+                showToast('複製失敗，請使用右側「下載 Word (.docx)」按鈕', 'error');
+            }
+        }
+
+        // 手機版檢視切換
+        function setMobileView(mode) {
+            const editorPane = document.getElementById('editorPane');
+            const previewPane = document.getElementById('previewPane');
+            const tabs = {
+                both: document.getElementById('tabBoth'),
+                editor: document.getElementById('tabEditor'),
+                preview: document.getElementById('tabPreview')
+            };
+
+            Object.values(tabs).forEach(btn => {
+                btn.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+                btn.classList.add('text-slate-600');
+            });
+            tabs[mode].classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+            tabs[mode].classList.remove('text-slate-600');
+
+            if (mode === 'both') {
+                editorPane.classList.remove('hidden');
+                previewPane.classList.remove('hidden');
+            } else if (mode === 'editor') {
+                editorPane.classList.remove('hidden');
+                previewPane.classList.add('hidden');
+            } else if (mode === 'preview') {
+                editorPane.classList.add('hidden');
+                previewPane.classList.remove('hidden');
+            }
+        }
+
+        // Toast 狀態提示
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-slate-900 text-white border-slate-700',
+                error: 'bg-rose-600 text-white border-rose-500',
+                info: 'bg-slate-800 text-white border-slate-700'
+            };
+            const icons = {
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || icons.info}" class="w-4 h-4 shrink-0 ${type === 'success' ? 'text-emerald-400' : ''}"></i>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        // =========================================================================
+        // 2. 高可靠度 LaTeX 轉 Word 原生公式引擎 (Recursive Descent Parser -> docx.Math)
+        // =========================================================================
+
+        // 完整 LaTeX 數學符號與希臘字母對照表
+        const LATEX_SYMBOL_MAP = {
+            '\\times': '×',
+            '\\div': '÷',
+            '\\pm': '±',
+            '\\mp': '∓',
+            '\\le': '≤',
+            '\\leq': '≤',
+            '\\ge': '≥',
+            '\\geq': '≥',
+            '\\neq': '≠',
+            '\\ne': '≠',
+            '\\approx': '≈',
+            '\\equiv': '≡',
+            '\\cdot': '·',
+            '\\infty': '∞',
+            '\\pi': 'π',
+            '\\theta': 'θ',
+            '\\alpha': 'α',
+            '\\beta': 'β',
+            '\\gamma': 'γ',
+            '\\delta': 'δ',
+            '\\Delta': 'Δ',
+            '\\lambda': 'λ',
+            '\\mu': 'μ',
+            '\\sigma': 'σ',
+            '\\Sigma': '∑',
+            '\\omega': 'ω',
+            '\\Omega': 'Ω',
+            '\\phi': 'φ',
+            '\\angle': '∠',
+            '\\triangle': '△',
+            '\\perp': '⊥',
+            '\\parallel': '∥',
+            '\\sim': '∼',
+            '\\cong': '≅',
+            '\\because': '∵',
+            '\\therefore': '∴',
+            '\\in': '∈',
+            '\\notin': '∉',
+            '\\subset': '⊂',
+            '\\subseteq': '⊆',
+            '\\cup': '∪',
+            '\\cap': '∩',
+            '\\emptyset': '∅',
+            '\\forall': '∀',
+            '\\exists': '∃',
+            '\\to': '→',
+            '\\rightarrow': '→',
+            '\\leftarrow': '←',
+            '\\Rightarrow': '⇒',
+            '\\Leftrightarrow': '⇔',
+            '\\degree': '°',
+            '\\circ': '°',
+            '\\ldots': '…',
+            '\\cdots': '⋯',
+            '\\%': '%',
+            '\\{': '{',
+            '\\}': '}'
+        };
+
+        /**
+         * 遞迴下降 LaTeX 解析器：將 LaTeX 字串轉換為 docx.Math 元件陣列
+         */
+        class LatexToDocxParser {
+            constructor(latexStr, docxLib) {
+                this.src = (latexStr || '').trim();
+                this.pos = 0;
+                this.len = this.src.length;
+                this.docx = docxLib;
+            }
+
+            // 主入口：回傳 docx.Math 物件
+            parseToMath() {
+                const { Math, MathRun } = this.docx;
+                const children = this.parseSequence(null);
+                if (!children || children.length === 0) {
+                    return new Math({ children: [new MathRun(' ')] });
+                }
+                return new Math({ children });
+            }
+
+            // 跳過空白字元
+            skipWhitespace() {
+                while (this.pos < this.len && /\s/.test(this.src[this.pos])) {
+                    this.pos++;
+                }
+            }
+
+            // 讀取大括號群組 { ... } 或單一原子元素 (作為上標/下標/分子/分母的參數)
+            parseGroupOrAtom() {
+                this.skipWhitespace();
+                if (this.pos >= this.len) return [];
+
+                if (this.src[this.pos] === '{') {
+                    this.pos++; // 消耗 '{'
+                    const inner = this.parseSequence('}');
+                    return inner;
+                }
+
+                // 若無大括號，則讀取單一原子（指令、數字串或單一字母）
+                const atom = this.parseSingleAtom();
+                return atom ? [atom] : [];
+            }
+
+            // 讀取單一基本原子（不含上下標修飾）
+            parseSingleAtom() {
+                const { MathRun, MathFraction, MathRadical, MathRoundBrackets } = this.docx;
+                this.skipWhitespace();
+                if (this.pos >= this.len) return null;
+
+                const ch = this.src[this.pos];
+
+                // 1. LaTeX 指令 (\frac, \sqrt, \times, \left, \right, \text 等)
+                if (ch === '\\') {
+                    const cmd = this.readCommand();
+
+                    // 忽略排版間距微調指令
+                    if (cmd === '\\,' || cmd === '\\;' || cmd === '\\!' || cmd === '\\quad' || cmd === '\\qquad') {
+                        return new MathRun(' ');
+                    }
+
+                    // \left( ... \right) 自適應括號
+                    if (cmd === '\\left') {
+                        this.skipWhitespace();
+                        const openBracket = this.pos < this.len ? this.src[this.pos++] : '(';
+                        const innerItems = this.parseSequence('\\right');
+                        // 讀取右括號字元
+                        this.skipWhitespace();
+                        if (this.pos < this.len) {
+                            if (this.src[this.pos] === '\\') {
+                                this.readCommand();
+                            } else {
+                                this.pos++;
+                            }
+                        }
+                        if (openBracket === '(') {
+                            return new MathRoundBrackets({ children: innerItems });
+                        }
+                        return [new MathRun(openBracket), ...innerItems, new MathRun(openBracket === '[' ? ']' : '}')];
+                    }
+
+                    // 分數 \frac{分子}{分母} 或 \dfrac / \tfrac
+                    if (cmd === '\\frac' || cmd === '\\dfrac' || cmd === '\\tfrac') {
+                        const num = this.parseGroupOrAtom();
+                        const den = this.parseGroupOrAtom();
+                        return new MathFraction({
+                            numerator: num.length ? num : [new MathRun(' ')],
+                            denominator: den.length ? den : [new MathRun(' ')]
+                        });
+                    }
+
+                    // 根號 \sqrt{x} 或高次方根 \sqrt[n]{x}
+                    if (cmd === '\\sqrt') {
+                        this.skipWhitespace();
+                        let degree = null;
+                        if (this.pos < this.len && this.src[this.pos] === '[') {
+                            this.pos++; // 消耗 '['
+                            degree = this.parseSequence(']');
+                        }
+                        const radicand = this.parseGroupOrAtom();
+                        const radOpts = {
+                            children: radicand.length ? radicand : [new MathRun(' ')]
+                        };
+                        if (degree && degree.length > 0) {
+                            radOpts.degree = degree;
+                        }
+                        return new MathRadical(radOpts);
+                    }
+
+                    // 文字模式 \text{...} 或 \mathrm{...}
+                    if (cmd === '\\text' || cmd === '\\mathrm' || cmd === '\\mathbf') {
+                        const textNodes = this.parseGroupOrAtom();
+                        return textNodes;
+                    }
+
+                    // 符號映射表查找
+                    if (LATEX_SYMBOL_MAP[cmd] !== undefined) {
+                        return new MathRun(LATEX_SYMBOL_MAP[cmd]);
+                    }
+
+                    // 常見三角函數或對數函數名稱 (\sin, \cos, \tan, \log, \ln, \lim)
+                    const funcName = cmd.slice(1);
+                    if (/^[a-zA-Z]+$/.test(funcName)) {
+                        return new MathRun(funcName);
+                    }
+
+                    return new MathRun(cmd);
+                }
+
+                // 2. 群組大括號 { ... }
+                if (ch === '{') {
+                    this.pos++;
+                    return this.parseSequence('}');
+                }
+
+                // 3. 連續數字 (例如 10, 15, 3.14)
+                if (/[0-9]/.test(ch)) {
+                    let numStr = '';
+                    while (this.pos < this.len && /[0-9.]/.test(this.src[this.pos])) {
+                        numStr += this.src[this.pos++];
+                    }
+                    return new MathRun(numStr);
+                }
+
+                // 4. 單一英文字母變數 (逐字拆開以便正確掛載 ^ 或 _，例如 x^2 中的 x)
+                if (/[a-zA-Z]/.test(ch)) {
+                    this.pos++;
+                    return new MathRun(ch);
+                }
+
+                // 5. 運算子與標點符號 (+, -, =, (, ), [, ], <, >, /, *, :, ,)
+                this.pos++;
+                if (ch === '*') return new MathRun('×');
+                return new MathRun(ch);
+            }
+
+            // 讀取完整 LaTeX 指令名稱
+            readCommand() {
+                let start = this.pos;
+                this.pos++; // 跳過 '\'
+                if (this.pos >= this.len) return '\\';
+
+                // 單一非英文字母指令 (如 \, \{ \} \%)
+                if (!/[a-zA-Z]/.test(this.src[this.pos])) {
+                    return this.src.slice(start, ++this.pos);
+                }
+
+                while (this.pos < this.len && /[a-zA-Z]/.test(this.src[this.pos])) {
+                    this.pos++;
+                }
+                return this.src.slice(start, this.pos);
+            }
+
+            // 解析一段連續序列，直到遇見 stopToken 或字串結束
+            parseSequence(stopToken) {
+                const { MathSuperScript, MathSubScript, MathSubSuperScript, MathRun } = this.docx;
+                const elements = [];
+
+                while (this.pos < this.len) {
+                    this.skipWhitespace();
+                    if (this.pos >= this.len) break;
+
+                    // 檢查是否到達結束標記
+                    if (stopToken === '}' && this.src[this.pos] === '}') {
+                        this.pos++; // 消耗 '}'
+                        break;
+                    }
+                    if (stopToken === ']' && this.src[this.pos] === ']') {
+                        this.pos++; // 消耗 ']'
+                        break;
+                    }
+                    if (stopToken === '\\right' && this.src.startsWith('\\right', this.pos)) {
+                        this.pos += 6; // 消耗 '\right'
+                        break;
+                    }
+
+                    // 讀取基底原子
+                    const baseRaw = this.parseSingleAtom();
+                    if (!baseRaw) break;
+                    const baseNodes = Array.isArray(baseRaw) ? baseRaw : [baseRaw];
+
+                    // 檢查後方是否緊接上標 (^) 或下標 (_)
+                    let subNodes = null;
+                    let supNodes = null;
+
+                    while (this.pos < this.len) {
+                        this.skipWhitespace();
+                        if (this.pos < this.len && this.src[this.pos] === '^' && !supNodes) {
+                            this.pos++;
+                            supNodes = this.parseGroupOrAtom();
+                        } else if (this.pos < this.len && this.src[this.pos] === '_' && !subNodes) {
+                            this.pos++;
+                            subNodes = this.parseGroupOrAtom();
+                        } else {
+                            break;
+                        }
+                    }
+
+                    // 根據是否有上下標建立對應的 Word OMML 結構
+                    if (supNodes && subNodes) {
+                        elements.push(new MathSubSuperScript({
+                            children: baseNodes,
+                            subScript: subNodes.length ? subNodes : [new MathRun(' ')],
+                            superScript: supNodes.length ? supNodes : [new MathRun(' ')]
+                        }));
+                    } else if (supNodes) {
+                        elements.push(new MathSuperScript({
+                            children: baseNodes,
+                            superScript: supNodes.length ? supNodes : [new MathRun(' ')]
+                        }));
+                    } else if (subNodes) {
+                        elements.push(new MathSubScript({
+                            children: baseNodes,
+                            subScript: subNodes.length ? subNodes : [new MathRun(' ')]
+                        }));
+                    } else {
+                        elements.push(...baseNodes);
+                    }
+                }
+
+                return elements;
+            }
+        }
+
+        /**
+         * 安全轉換 LaTeX 為 Word 原生 Math 物件（含錯誤捕捉與 Unicode 備援機制）
+         */
+        function convertLatexToDocxMath(tex, docxLib) {
+            try {
+                const parser = new LatexToDocxParser(tex, docxLib);
+                return parser.parseToMath();
+            } catch (err) {
+                console.warn('OMML 解析降級為 Unicode 備援模式:', tex, err);
+                const { Math, MathRun } = docxLib;
+                // 備援：將常見次方轉為 Unicode 上標字元
+                const fallbackText = tex
+                    .replace(/\^2/g, '²')
+                    .replace(/\^3/g, '³')
+                    .replace(/\\times/g, '×')
+                    .replace(/\\div/g, '÷')
+                    .replace(/\\pm/g, '±');
+                return new Math({ children: [new MathRun(fallbackText)] });
+            }
+        }
+
+        // =========================================================================
+        // 3. 完整 Markdown + LaTeX 匯出標準 .docx 文件
+        // =========================================================================
+        async function exportToDocx() {
+            const rawMarkdown = markdownInput.value;
+            if (!rawMarkdown.trim()) {
+                showToast('請先輸入 Markdown 內容再進行匯出', 'error');
+                return;
+            }
+
+            if (typeof window.docx === 'undefined') {
+                showToast('Word 轉換套件尚未載入完成，請稍候再試', 'error');
+                return;
+            }
+
+            const exportBtn = document.getElementById('exportBtn');
+            const originalBtnHtml = exportBtn.innerHTML;
+            exportBtn.disabled = true;
+            exportBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>正在生成 .docx...</span>`;
+            lucide.createIcons();
+
+            try {
+                const {
+                    Document, Packer, Paragraph, TextRun, HeadingLevel,
+                    Table, TableRow, TableCell, WidthType, BorderStyle,
+                    AlignmentType, ShadingType, ExternalHyperlink
+                } = window.docx;
+
+                const styleMode = styleSelect.value;
+                const selectedFont = fontSelect.value;
+                const selectedPt = parseInt(fontSizeSelect.value, 10) || 12;
+                const isOfficial = styleMode === 'official';
+
+                // Word 字級單位為 half-points (12pt = 24)
+                const config = {
+                    fontFamily: selectedFont,
+                    codeFont: 'Consolas',
+                    baseSize: selectedPt * 2,
+                    lineSpacing: isOfficial ? 360 : 330,
+                    h1Color: isOfficial ? '000000' : '0F172A',
+                    h2Color: isOfficial ? '000000' : '1D4ED8',
+                    h3Color: isOfficial ? '111827' : '334155',
+                    tableHeaderBg: isOfficial ? 'E5E7EB' : 'EFF6FF',
+                    tableHeaderText: isOfficial ? '000000' : '1E3A8A',
+                    tableBorderColor: isOfficial ? '000000' : 'CBD5E1',
+                    quoteBorderColor: isOfficial ? '374151' : '3B82F6',
+                    quoteBgColor: isOfficial ? 'F9FAFB' : 'F1F5F9',
+                    codeBgColor: isOfficial ? 'F3F4F6' : 'F8FAFC'
+                };
+
+                // 步驟 1：先提取並保護所有數學公式，避免 marked.lexer 破壞 ^ 與 _
+                const { protectedText, mathStore } = extractAndProtectMath(rawMarkdown);
+                const tokens = marked.lexer(protectedText);
+                const docChildren = [];
+
+                // 將含有 @@MATHINLINE0@@ 的純文字字串拆分為 [TextRun, docx.Math, TextRun...]
+                function buildTextAndInlineMathRuns(textStr, state) {
+                    const decoded = decodeHtmlEntities(textStr);
+                    const parts = decoded.split(/(@@MATHINLINE\d+@@)/g);
+                    const resultRuns = [];
+
+                    for (const part of parts) {
+                        if (!part) continue;
+                        const mathMatch = part.match(/^@@MATHINLINE(\d+)@@$/);
+                        if (mathMatch) {
+                            const mathObj = mathStore[Number(mathMatch[1])];
+                            if (mathObj) {
+                                resultRuns.push(convertLatexToDocxMath(mathObj.tex, window.docx));
+                            }
+                        } else {
+                            resultRuns.push(new TextRun({
+                                text: part,
+                                bold: !!state.bold,
+                                italics: !!state.italics,
+                                strike: !!state.strike,
+                                color: state.color || (isOfficial ? '000000' : '1E293B'),
+                                size: state.size || config.baseSize,
+                                font: { name: config.fontFamily, eastAsia: config.fontFamily }
+                            }));
+                        }
+                    }
+                    return resultRuns;
+                }
+
+                // 遞迴解析 Marked 行內 Tokens
+                function parseInlineTokens(inlineTokens, state = {}) {
+                    if (!inlineTokens || !Array.isArray(inlineTokens)) return [];
+                    const runs = [];
+
+                    for (const token of inlineTokens) {
+                        switch (token.type) {
+                            case 'text':
+                            case 'escape': {
+                                if (token.tokens && token.tokens.length > 0) {
+                                    runs.push(...parseInlineTokens(token.tokens, state));
+                                } else {
+                                    runs.push(...buildTextAndInlineMathRuns(token.text, state));
+                                }
+                                break;
+                            }
+                            case 'strong': {
+                                runs.push(...parseInlineTokens(token.tokens, { ...state, bold: true }));
+                                break;
+                            }
+                            case 'em': {
+                                runs.push(...parseInlineTokens(token.tokens, { ...state, italics: true }));
+                                break;
+                            }
+                            case 'del': {
+                                runs.push(...parseInlineTokens(token.tokens, { ...state, strike: true }));
+                                break;
+                            }
+                            case 'codespan': {
+                                runs.push(new TextRun({
+                                    text: ` ${decodeHtmlEntities(token.text)} `,
+                                    font: { name: config.codeFont, eastAsia: config.fontFamily },
+                                    size: (state.size || config.baseSize) - 2,
+                                    color: isOfficial ? '111827' : 'BE123C',
+                                    shading: { type: ShadingType.CLEAR, fill: 'F1F5F9' }
+                                }));
+                                break;
+                            }
+                            case 'link': {
+                                const linkRuns = [new TextRun({
+                                    text: decodeHtmlEntities(token.text),
+                                    color: '2563EB',
+                                    underline: {},
+                                    bold: !!state.bold,
+                                    italics: !!state.italics,
+                                    size: state.size || config.baseSize,
+                                    font: { name: config.fontFamily, eastAsia: config.fontFamily }
+                                })];
+                                runs.push(new ExternalHyperlink({
+                                    children: linkRuns,
+                                    link: token.href
+                                }));
+                                break;
+                            }
+                            case 'br': {
+                                runs.push(new TextRun({ break: 1 }));
+                                break;
+                            }
+                            default: {
+                                if (token.raw) {
+                                    runs.push(...buildTextAndInlineMathRuns(token.raw, state));
+                                }
+                            }
+                        }
+                    }
+                    return runs;
+                }
+
+                // 處理區塊級 Tokens
+                function processBlockTokens(blockTokens, listDepth = 0) {
+                    for (const token of blockTokens) {
+                        switch (token.type) {
+                            case 'heading': {
+                                const depth = token.depth;
+                                let headingLevel = HeadingLevel.HEADING_1;
+                                let fontSize = config.baseSize + 14;
+                                let color = config.h1Color;
+                                let alignment = (isOfficial && depth === 1) ? AlignmentType.CENTER : AlignmentType.LEFT;
+                                let borderBottom = undefined;
+
+                                if (depth === 1) {
+                                    headingLevel = HeadingLevel.HEADING_1;
+                                    fontSize = config.baseSize + 14;
+                                    color = config.h1Color;
+                                    if (!isOfficial) {
+                                        borderBottom = { color: '2563EB', space: 4, style: BorderStyle.SINGLE, size: 12 };
+                                    }
+                                } else if (depth === 2) {
+                                    headingLevel = HeadingLevel.HEADING_2;
+                                    fontSize = config.baseSize + 8;
+                                    color = config.h2Color;
+                                    if (isOfficial) {
+                                        borderBottom = { color: '000000', space: 3, style: BorderStyle.SINGLE, size: 8 };
+                                    }
+                                } else {
+                                    headingLevel = HeadingLevel.HEADING_3;
+                                    fontSize = config.baseSize + 4;
+                                    color = config.h3Color;
+                                }
+
+                                const runs = parseInlineTokens(token.tokens, {
+                                    bold: true,
+                                    size: fontSize,
+                                    color: color
+                                });
+
+                                docChildren.push(new Paragraph({
+                                    heading: headingLevel,
+                                    alignment: alignment,
+                                    children: runs,
+                                    spacing: {
+                                        before: depth === 1 ? 260 : 200,
+                                        after: 120,
+                                        line: config.lineSpacing
+                                    },
+                                    border: borderBottom ? { bottom: borderBottom } : undefined
+                                }));
+                                break;
+                            }
+
+                            case 'paragraph': {
+                                // 檢查是否為獨立的區塊公式段落 (@@MATHBLOCK0@@)
+                                const trimmedRaw = (token.text || '').trim();
+                                const blockMathMatch = trimmedRaw.match(/^@@MATHBLOCK(\d+)@@$/);
+                                if (blockMathMatch) {
+                                    const mathObj = mathStore[Number(blockMathMatch[1])];
+                                    if (mathObj) {
+                                        docChildren.push(new Paragraph({
+                                            alignment: AlignmentType.CENTER,
+                                            children: [convertLatexToDocxMath(mathObj.tex, window.docx)],
+                                            spacing: { before: 140, after: 160, line: config.lineSpacing }
+                                        }));
+                                        break;
+                                    }
+                                }
+
+                                // 處理一般段落（若段落中間混排 @@MATHBLOCK@@ 也一併支援）
+                                const runs = parseInlineTokens(token.tokens);
+                                docChildren.push(new Paragraph({
+                                    children: runs,
+                                    alignment: AlignmentType.LEFT,
+                                    spacing: {
+                                        after: 140,
+                                        line: config.lineSpacing
+                                    }
+                                }));
+                                break;
+                            }
+
+                            case 'list': {
+                                const isOrdered = token.ordered;
+                                const startNum = token.start || 1;
+
+                                token.items.forEach((item, idx) => {
+                                    let itemInlineTokens = [];
+                                    const subBlocks = [];
+
+                                    if (item.tokens) {
+                                        for (const subToken of item.tokens) {
+                                            if (subToken.type === 'text' || subToken.type === 'paragraph') {
+                                                if (subToken.tokens) {
+                                                    itemInlineTokens.push(...subToken.tokens);
+                                                } else {
+                                                    itemInlineTokens.push(subToken);
+                                                }
+                                            } else if (subToken.type === 'list') {
+                                                subBlocks.push(subToken);
+                                            }
+                                        }
+                                    }
+
+                                    let prefixText = isOrdered ? `${startNum + idx}. ` : '•  ';
+                                    if (item.task) {
+                                        prefixText = item.checked ? '☑  ' : '☐  ';
+                                    }
+
+                                    const prefixRun = new TextRun({
+                                        text: prefixText,
+                                        bold: isOrdered,
+                                        color: isOfficial ? '000000' : '1E293B',
+                                        size: config.baseSize,
+                                        font: { name: config.fontFamily, eastAsia: config.fontFamily }
+                                    });
+
+                                    const contentRuns = parseInlineTokens(itemInlineTokens);
+
+                                    docChildren.push(new Paragraph({
+                                        children: [prefixRun, ...contentRuns],
+                                        indent: {
+                                            left: 420 * (listDepth + 1),
+                                            hanging: 260
+                                        },
+                                        spacing: {
+                                            after: 110,
+                                            line: config.lineSpacing
+                                        }
+                                    }));
+
+                                    if (subBlocks.length > 0) {
+                                        processBlockTokens(subBlocks, listDepth + 1);
+                                    }
+                                });
+                                docChildren.push(new Paragraph({ spacing: { after: 60 } }));
+                                break;
+                            }
+
+                            case 'blockquote': {
+                                const quoteRuns = [];
+                                if (token.tokens) {
+                                    token.tokens.forEach((sub, i) => {
+                                        if (i > 0) quoteRuns.push(new TextRun({ break: 1 }));
+                                        if (sub.tokens) {
+                                            quoteRuns.push(...parseInlineTokens(sub.tokens, {
+                                                color: isOfficial ? '1F2937' : '475569'
+                                            }));
+                                        } else if (sub.text) {
+                                            quoteRuns.push(...buildTextAndInlineMathRuns(sub.text, {
+                                                color: isOfficial ? '1F2937' : '475569'
+                                            }));
+                                        }
+                                    });
+                                }
+
+                                docChildren.push(new Paragraph({
+                                    children: quoteRuns,
+                                    indent: { left: 360, right: 240 },
+                                    spacing: { before: 120, after: 160, line: config.lineSpacing },
+                                    border: {
+                                        left: {
+                                            color: config.quoteBorderColor,
+                                            space: 12,
+                                            style: BorderStyle.SINGLE,
+                                            size: 24
+                                        }
+                                    },
+                                    shading: {
+                                        type: ShadingType.CLEAR,
+                                        fill: config.quoteBgColor
+                                    }
+                                }));
+                                break;
+                            }
+
+                            case 'code': {
+                                const codeLines = token.text.split('\n');
+                                const codeRuns = [];
+                                codeLines.forEach((line, index) => {
+                                    if (index > 0) codeRuns.push(new TextRun({ break: 1 }));
+                                    codeRuns.push(new TextRun({
+                                        text: line === '' ? ' ' : line,
+                                        font: { name: config.codeFont, eastAsia: config.fontFamily },
+                                        size: 19,
+                                        color: '0F172A'
+                                    }));
+                                });
+
+                                docChildren.push(new Paragraph({
+                                    children: codeRuns,
+                                    spacing: { before: 120, after: 180, line: 280 },
+                                    indent: { left: 180, right: 180 },
+                                    border: {
+                                        top: { color: 'CBD5E1', space: 6, style: BorderStyle.SINGLE, size: 6 },
+                                        bottom: { color: 'CBD5E1', space: 6, style: BorderStyle.SINGLE, size: 6 },
+                                        left: { color: 'CBD5E1', space: 8, style: BorderStyle.SINGLE, size: 6 },
+                                        right: { color: 'CBD5E1', space: 8, style: BorderStyle.SINGLE, size: 6 }
+                                    },
+                                    shading: {
+                                        type: ShadingType.CLEAR,
+                                        fill: config.codeBgColor
+                                    }
+                                }));
+                                break;
+                            }
+
+                            case 'table': {
+                                const rows = [];
+                                const colCount = token.header.length;
+                                const colWidthPct = Math.floor(100 / Math.max(colCount, 1));
+
+                                const getCellAlign = (alignStr) => {
+                                    if (alignStr === 'center') return AlignmentType.CENTER;
+                                    if (alignStr === 'right') return AlignmentType.RIGHT;
+                                    return isOfficial ? AlignmentType.CENTER : AlignmentType.LEFT;
+                                };
+
+                                const headerCells = token.header.map((cell, colIdx) => {
+                                    const cellRuns = parseInlineTokens(cell.tokens, {
+                                        bold: true,
+                                        size: config.baseSize - 2,
+                                        color: config.tableHeaderText
+                                    });
+
+                                    return new TableCell({
+                                        width: { size: colWidthPct, type: WidthType.PERCENTAGE },
+                                        shading: { type: ShadingType.CLEAR, fill: config.tableHeaderBg },
+                                        margins: { top: 100, bottom: 100, left: 140, right: 140 },
+                                        children: [
+                                            new Paragraph({
+                                                children: cellRuns,
+                                                alignment: getCellAlign(token.align[colIdx])
+                                            })
+                                        ]
+                                    });
+                                });
+                                rows.push(new TableRow({ children: headerCells, tableHeader: true }));
+
+                                token.rows.forEach((row, rowIdx) => {
+                                    const isEvenRow = rowIdx % 2 === 1;
+                                    const rowCells = row.map((cell, colIdx) => {
+                                        const cellRuns = parseInlineTokens(cell.tokens, {
+                                            size: config.baseSize - 2,
+                                            color: isOfficial ? '000000' : '1E293B'
+                                        });
+
+                                        return new TableCell({
+                                            width: { size: colWidthPct, type: WidthType.PERCENTAGE },
+                                            shading: (!isOfficial && isEvenRow) ? {
+                                                type: ShadingType.CLEAR,
+                                                fill: 'F8FAFC'
+                                            } : undefined,
+                                            margins: { top: 90, bottom: 90, left: 140, right: 140 },
+                                            children: [
+                                                new Paragraph({
+                                                    children: cellRuns,
+                                                    alignment: token.align[colIdx] === 'center'
+                                                        ? AlignmentType.CENTER
+                                                        : (token.align[colIdx] === 'right' ? AlignmentType.RIGHT : AlignmentType.LEFT)
+                                                })
+                                            ]
+                                        });
+                                    });
+                                    rows.push(new TableRow({ children: rowCells }));
+                                });
+
+                                const tableBorder = {
+                                    style: BorderStyle.SINGLE,
+                                    size: isOfficial ? 8 : 6,
+                                    color: config.tableBorderColor
+                                };
+
+                                docChildren.push(new Table({
+                                    width: { size: 100, type: WidthType.PERCENTAGE },
+                                    borders: {
+                                        top: tableBorder,
+                                        bottom: tableBorder,
+                                        left: tableBorder,
+                                        right: tableBorder,
+                                        insideHorizontal: tableBorder,
+                                        insideVertical: tableBorder
+                                    },
+                                    rows: rows
+                                }));
+
+                                docChildren.push(new Paragraph({ spacing: { after: 140 } }));
+                                break;
+                            }
+
+                            case 'hr': {
+                                docChildren.push(new Paragraph({
+                                    spacing: { before: 140, after: 140 },
+                                    border: {
+                                        bottom: {
+                                            color: isOfficial ? '000000' : 'CBD5E1',
+                                            space: 1,
+                                            style: BorderStyle.SINGLE,
+                                            size: isOfficial ? 12 : 6
+                                        }
+                                    }
+                                }));
+                                break;
+                            }
+
+                            case 'space':
+                                break;
+
+                            default: {
+                                if (token.text) {
+                                    docChildren.push(new Paragraph({
+                                        children: buildTextAndInlineMathRuns(token.text, {}),
+                                        spacing: { after: 120 }
+                                    }));
+                                }
+                            }
+                        }
+                    }
+                }
+
+                processBlockTokens(tokens);
+
+                const doc = new Document({
+                    creator: '閒雲數學小棧｜Markdown 轉 Word 轉換器',
+                    title: fileNameInput.value.trim() || '轉換文件',
+                    sections: [{
+                        properties: {
+                            page: {
+                                margin: {
+                                    top: 1440,
+                                    right: 1440,
+                                    bottom: 1440,
+                                    left: 1440
+                                }
+                            }
+                        },
+                        children: docChildren
+                    }]
+                });
+
+                const blob = await Packer.toBlob(doc);
+                const safeFileName = (fileNameInput.value.trim() || '轉換文件').replace(/[\\/:*?"<>|]/g, '_');
+                saveAs(blob, `${safeFileName}.docx`);
+
+                showToast(`已成功下載「${safeFileName}.docx」（含原生 Word 數學公式）！`, 'success');
+            } catch (error) {
+                console.error('匯出 Word 發生錯誤:', error);
+                showToast('匯出過程發生錯誤，請檢查公式語法後重試', 'error');
+            } finally {
+                exportBtn.disabled = false;
+                exportBtn.innerHTML = originalBtnHtml;
+                lucide.createIcons();
+            }
+        }
+
+        // 解碼 HTML 實體字元
+        function decodeHtmlEntities(str) {
+            if (!str) return '';
+            const txt = document.createElement('textarea');
+            txt.innerHTML = str;
+            return txt.value;
+        }
+    </script>
+</body>
+</html>
